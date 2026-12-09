@@ -75,7 +75,7 @@
       flex-wrap: wrap;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       padding-bottom: 14px;
       border-bottom: 1px solid var(--border);
     }
@@ -107,6 +107,43 @@
       color: var(--accent-text);
       border-color: var(--accent);
       font-weight: 600;
+    }
+
+    .dev-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--pill-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+    }
+
+    .dev-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--accent);
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+
+    .dev-meta {
+      min-width: 0;
+    }
+
+    .dev-name {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 2px;
+    }
+
+    .dev-role {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0;
     }
 
     .hidden { display: none !important; }
@@ -297,6 +334,47 @@
       gap: 10px;
     }
 
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      padding: 16px 14px;
+      text-align: center;
+      background: var(--bg);
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+    }
+
+    .drop-zone:hover,
+    .drop-zone.dragover {
+      border-color: var(--accent);
+      background: var(--pill-bg);
+      transform: translateY(-1px);
+    }
+
+    .drop-zone p {
+      margin: 0 0 6px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .drop-zone small {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .selected-file-pill {
+      margin-top: 8px;
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
     .apk-list {
       display: grid;
       gap: 12px;
@@ -355,6 +433,19 @@
       </div>
     </div>
 
+    <div class="dev-card">
+      <img
+        id="dev-avatar"
+        class="dev-avatar"
+        alt="Dasturchi rasmi"
+        src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><rect width='80' height='80' rx='40' fill='%231e293b'/><circle cx='40' cy='31' r='14' fill='%2322c55e'/><path d='M16 68c2-13 12-21 24-21s22 8 24 21' fill='%2322c55e'/></svg>"
+      />
+      <div class="dev-meta">
+        <p class="dev-name" id="dev-name">Bunyodbek</p>
+        <p class="dev-role" id="dev-role">Android &amp; Robotics Developer</p>
+      </div>
+    </div>
+
     <section id="login-screen">
       <h1 id="login-title">Email orqali kirish</h1>
       <p class="subtitle" id="login-sub">
@@ -397,6 +488,16 @@
       <div class="admin-box hidden" id="admin-panel">
         <h2 id="admin-title">+ Yangi APK qo‘shish</h2>
         <div class="grid-inputs">
+          <input type="text" id="dev-photo-input" placeholder="Dasturchi rasm fayli yoki havolasi (masalan: dev.jpg)" />
+          <input type="file" id="dev-photo-file" accept="image/*" class="btn-ghost" />
+
+          <div class="drop-zone" id="drop-zone">
+            <input type="file" id="apk-file-input" accept=".apk,application/vnd.android.package-archive,*/*" class="hidden" />
+            <p id="drop-title">APK faylni shu yerga tortib tashlang yoki bosing</p>
+            <small id="drop-sub">Kompyuterdan fayl tanlash mumkin</small>
+            <span class="selected-file-pill hidden" id="selected-file-pill"></span>
+          </div>
+
           <input type="text" id="new-name" placeholder="Ilova nomi" />
           <input type="text" id="new-desc" placeholder="Qisqacha izoh" />
           <input type="text" id="new-ver" placeholder="Versiya (masalan: v1.0)" />
@@ -431,6 +532,8 @@
 
     const ADMIN_EMAIL = "bunyodbek20162203@gmail.com";
     const INITIAL_APPS = [];
+    const DEFAULT_DEV_AVATAR =
+      "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><rect width='80' height='80' rx='40' fill='%231e293b'/><circle cx='40' cy='31' r='14' fill='%2322c55e'/><path d='M16 68c2-13 12-21 24-21s22 8 24 21' fill='%2322c55e'/></svg>";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAyDbKMx869VCknIBB0SgI49bvE0uVB5gE",
@@ -456,6 +559,7 @@
         tDark: "Tungi",
         tLight: "Yorug‘",
         tCyber: "Kiber",
+        devRole: "Android & Robotics Developer",
         loginTitle: "Email orqali kirish",
         loginSub: "Emailingizni kiriting — pochtangizga tasdiqlash havolasi yuboriladi.",
         loginBtn: "Havola yuborish",
@@ -464,6 +568,9 @@
         linkSent: (mail) => `Tasdiqlash havolasi ${mail} manziliga yuborildi. Pochtani (va Spam papkani) tekshiring.`,
         logout: "Chiqish",
         adminTitle: "+ Yangi APK qo‘shish",
+        phDevPhoto: "Dasturchi rasm fayli yoki havolasi (masalan: dev.jpg)",
+        dropTitle: "APK faylni shu yerga tortib tashlang yoki bosing",
+        dropSub: "Kompyuterdan fayl tanlash mumkin",
         phName: "Ilova nomi",
         phDesc: "Qisqacha izoh",
         phVer: "Versiya (masalan: v1.0)",
@@ -481,6 +588,7 @@
         tDark: "Dark",
         tLight: "Light",
         tCyber: "Cyber",
+        devRole: "Android & Robotics Developer",
         loginTitle: "Sign in with Email",
         loginSub: "Enter your email — we will send a sign-in verification link.",
         loginBtn: "Send sign-in link",
@@ -489,6 +597,9 @@
         linkSent: (mail) => `Sign-in link sent to ${mail}. Check your inbox (and Spam folder).`,
         logout: "Log out",
         adminTitle: "+ Add New APK",
+        phDevPhoto: "Developer image file or URL (e.g. dev.jpg)",
+        dropTitle: "Drag & drop APK file here or click to choose",
+        dropSub: "Select a file from your computer",
         phName: "App name",
         phDesc: "Short description",
         phVer: "Version (e.g. v1.0)",
@@ -506,6 +617,7 @@
         tDark: "Тёмная",
         tLight: "Светлая",
         tCyber: "Кибер",
+        devRole: "Android & Robotics Developer",
         loginTitle: "Вход по email",
         loginSub: "Введите email — на почту придёт ссылка для подтверждения входа.",
         loginBtn: "Отправить ссылку",
@@ -514,6 +626,9 @@
         linkSent: (mail) => `Ссылка для входа отправлена на ${mail}. Проверьте почту и папку Спам.`,
         logout: "Выйти",
         adminTitle: "+ Добавить новый APK",
+        phDevPhoto: "Файл или ссылка фото разработчика (например: dev.jpg)",
+        dropTitle: "Перетащите APK-файл сюда или нажмите для выбора",
+        dropSub: "Можно выбрать файл с компьютера",
         phName: "Название приложения",
         phDesc: "Краткое описание",
         phVer: "Версия (например: v1.0)",
@@ -529,6 +644,14 @@
 
     function getLang() {
       return localStorage.getItem("site_lang") || "uz";
+    }
+
+    function applyDevAvatar(src) {
+      const img = document.getElementById("dev-avatar");
+      img.src = src && src.trim() ? src.trim() : DEFAULT_DEV_AVATAR;
+      img.onerror = () => {
+        img.src = DEFAULT_DEV_AVATAR;
+      };
     }
 
     function getApps() {
@@ -568,6 +691,22 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function setPickedFile(file) {
+      if (!file) return;
+      const pill = document.getElementById("selected-file-pill");
+      const fileInput = document.getElementById("new-file");
+      const nameInput = document.getElementById("new-name");
+
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+      pill.textContent = `${file.name} (${sizeMb} MB)`;
+      pill.classList.remove("hidden");
+
+      fileInput.value = file.name;
+      if (!nameInput.value.trim()) {
+        nameInput.value = file.name.replace(/\.apk$/i, "");
+      }
     }
 
     function renderApps() {
@@ -620,6 +759,7 @@
       document.getElementById("t-dark").textContent = t.tDark;
       document.getElementById("t-light").textContent = t.tLight;
       document.getElementById("t-cyber").textContent = t.tCyber;
+      document.getElementById("dev-role").textContent = t.devRole;
 
       document.getElementById("login-title").textContent = t.loginTitle;
       document.getElementById("login-sub").textContent = t.loginSub;
@@ -628,6 +768,9 @@
       document.getElementById("logout-btn").textContent = t.logout;
 
       document.getElementById("admin-title").textContent = t.adminTitle;
+      document.getElementById("dev-photo-input").placeholder = t.phDevPhoto;
+      document.getElementById("drop-title").textContent = t.dropTitle;
+      document.getElementById("drop-sub").textContent = t.dropSub;
       document.getElementById("new-name").placeholder = t.phName;
       document.getElementById("new-desc").placeholder = t.phDesc;
       document.getElementById("new-ver").placeholder = t.phVer;
@@ -763,6 +906,58 @@
       }
     }
 
+    document.getElementById("dev-photo-input").addEventListener("input", (e) => {
+      const val = e.target.value.trim();
+      localStorage.setItem("dev_avatar", val);
+      applyDevAvatar(val);
+    });
+
+    document.getElementById("dev-photo-file").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result || "");
+        localStorage.setItem("dev_avatar", dataUrl);
+        document.getElementById("dev-photo-input").value = file.name;
+        applyDevAvatar(dataUrl);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    const dropZone = document.getElementById("drop-zone");
+    const fileInputEl = document.getElementById("apk-file-input");
+
+    dropZone.addEventListener("click", () => fileInputEl.click());
+    fileInputEl.addEventListener("change", () => {
+      if (fileInputEl.files && fileInputEl.files[0]) {
+        setPickedFile(fileInputEl.files[0]);
+      }
+    });
+
+    ["dragenter", "dragover"].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.add("dragover");
+      });
+    });
+
+    ["dragleave", "drop"].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.remove("dragover");
+      });
+    });
+
+    dropZone.addEventListener("drop", (e) => {
+      const files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files[0]) {
+        setPickedFile(files[0]);
+      }
+    });
+
     document.getElementById("send-sms-btn").addEventListener("click", async () => {
       const errEl = document.getElementById("login-error");
       const infoEl = document.getElementById("login-info");
@@ -829,6 +1024,8 @@
       document.getElementById("new-desc").value = "";
       document.getElementById("new-ver").value = "";
       document.getElementById("new-file").value = "";
+      fileInputEl.value = "";
+      document.getElementById("selected-file-pill").classList.add("hidden");
       renderApps();
     });
 
@@ -852,6 +1049,11 @@
       updateUI();
     });
 
+    const savedAvatar = localStorage.getItem("dev_avatar") || "";
+    if (savedAvatar && !savedAvatar.startsWith("data:image/")) {
+      document.getElementById("dev-photo-input").value = savedAvatar;
+    }
+    applyDevAvatar(savedAvatar);
     applyTheme(localStorage.getItem("site_theme") || "dark");
     updateUI();
     completeEmailLinkSignIn();
