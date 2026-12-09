@@ -185,11 +185,20 @@
       cursor: pointer;
     }
 
+    .info-text {
+      color: var(--accent);
+      font-size: 13px;
+      margin-top: 10px;
+      text-align: center;
+      line-height: 1.45;
+    }
+
     .error-text {
       color: #f87171;
       font-size: 13px;
-      margin-top: 8px;
+      margin-top: 10px;
       text-align: center;
+      line-height: 1.45;
     }
 
     .user-bar {
@@ -275,7 +284,6 @@
 </head>
 <body>
   <main class="container">
-    <!-- Yuqori panel: Dizayn va Til -->
     <div class="topbar">
       <div class="control-group">
         <span class="group-label" id="lbl-theme">Dizayn:</span>
@@ -292,18 +300,17 @@
       </div>
     </div>
 
-    <!-- 1-BOSQICH: Boshida Email kiritish -->
     <section id="login-screen">
-      <h1 id="login-title">Xush kelibsiz</h1>
+      <h1 id="login-title">Email orqali kirish</h1>
       <p class="subtitle" id="login-sub">
-        Davom etish uchun emailingizni kiriting. Admin emaili kiritilsa, boshqaruv paneli ochiladi.
+        Emailingizni kiriting — pochtangizga tasdiqlash havolasi yuboriladi.
       </p>
       <input type="email" id="login-email" placeholder="email@example.com" />
-      <button type="button" class="btn btn-full" id="login-btn">Kirish</button>
+      <button type="button" class="btn btn-full" id="login-btn">Havola yuborish</button>
+      <div class="info-text hidden" id="login-info"></div>
       <div class="error-text hidden" id="login-error"></div>
     </section>
 
-    <!-- 2-BOSQICH: Asosiy sayt va Admin panel -->
     <section id="main-screen" class="hidden">
       <div class="user-bar">
         <div>
@@ -313,14 +320,13 @@
         <button type="button" class="btn-ghost" id="logout-btn">Chiqish</button>
       </div>
 
-      <!-- Faqat ADMIN_EMAIL kirganda ko'rinadigan Qo'shish bo'limi -->
       <div class="admin-box hidden" id="admin-panel">
         <h2 id="admin-title">+ Yangi APK qo‘shish</h2>
         <div class="grid-inputs">
-          <input type="text" id="new-name" placeholder="Ilova nomi (masalan: RC Controller)" />
+          <input type="text" id="new-name" placeholder="Ilova nomi" />
           <input type="text" id="new-desc" placeholder="Qisqacha izoh" />
           <input type="text" id="new-ver" placeholder="Versiya (masalan: v1.0)" />
-          <input type="text" id="new-file" placeholder="APK fayl nomi yoki havola (masalan: controller.apk)" />
+          <input type="text" id="new-file" placeholder="APK fayl nomi yoki havola" />
           <button type="button" class="btn" id="add-apk-btn">Qo‘shish va Saqlash</button>
         </div>
       </div>
@@ -332,20 +338,34 @@
     </section>
   </main>
 
-  <script>
-    // YAGONA ADMIN EMAIL — o'zingizning emailingizni shu yerga yozing
-    const ADMIN_EMAIL = "admin@example.com";
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      sendSignInLinkToEmail,
+      isSignInWithEmailLink,
+      signInWithEmailLink,
+      onAuthStateChanged,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-    // Boshlang'ich tayyor ilova (birinchi marta ochilganda ko'rinadi)
-    const INITIAL_APPS = [
-      {
-        id: 1,
-        name: "Bluetooth RC Controller",
-        desc: "HC-05 / HC-06 robot mashina boshqaruv pulti",
-        ver: "v1.0",
-        file: "controller.apk"
-      }
-    ];
+    const ADMIN_EMAIL = "bunyodbek20162203@gmail.com";
+    const INITIAL_APPS = [];
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAyDbKMx869VCknIBB0SgI49bvE0uVB5gE",
+      authDomain: "appsinstall-4a0b5.firebaseapp.com",
+      projectId: "appsinstall-4a0b5",
+      storageBucket: "appsinstall-4a0b5.firebasestorage.app",
+      messagingSenderId: "118208179742",
+      appId: "1:118208179742:web:a9927e647c9ae7a9ee480f",
+      measurementId: "G-71556E1HP1"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    let verifiedEmail = "";
 
     const i18n = {
       uz: {
@@ -354,16 +374,17 @@
         tDark: "Tungi",
         tLight: "Yorug‘",
         tCyber: "Kiber",
-        loginTitle: "Xush kelibsiz",
-        loginSub: "Davom etish uchun emailingizni kiriting. Admin emaili kiritilsa, boshqaruv paneli ochiladi.",
-        loginBtn: "Kirish",
+        loginTitle: "Email orqali kirish",
+        loginSub: "Emailingizni kiriting — pochtangizga tasdiqlash havolasi yuboriladi.",
+        loginBtn: "Havola yuborish",
         loginErr: "Iltimos, to‘g‘ri email manzilini kiriting.",
+        linkSent: (mail) => `Tasdiqlash havolasi ${mail} manziliga yuborildi. Pochtani (va Spam papkani) tekshiring.`,
         logout: "Chiqish",
         adminTitle: "+ Yangi APK qo‘shish",
-        phName: "Ilova nomi (masalan: RC Controller)",
+        phName: "Ilova nomi",
         phDesc: "Qisqacha izoh",
         phVer: "Versiya (masalan: v1.0)",
-        phFile: "APK fayl nomi yoki havola (masalan: controller.apk)",
+        phFile: "APK fayl nomi yoki havola",
         addBtn: "Qo‘shish va Saqlash",
         siteTitle: "Ilovalar (APK)",
         siteSub: "Kerakli ilovani tanlab yuklab oling.",
@@ -377,16 +398,17 @@
         tDark: "Dark",
         tLight: "Light",
         tCyber: "Cyber",
-        loginTitle: "Welcome",
-        loginSub: "Enter your email to continue. Entering the admin email unlocks the admin panel.",
-        loginBtn: "Continue",
+        loginTitle: "Sign in with Email",
+        loginSub: "Enter your email — we will send a sign-in verification link.",
+        loginBtn: "Send sign-in link",
         loginErr: "Please enter a valid email address.",
+        linkSent: (mail) => `Sign-in link sent to ${mail}. Check your inbox (and Spam folder).`,
         logout: "Log out",
         adminTitle: "+ Add New APK",
-        phName: "App name (e.g. RC Controller)",
+        phName: "App name",
         phDesc: "Short description",
         phVer: "Version (e.g. v1.0)",
-        phFile: "APK file name or URL (e.g. controller.apk)",
+        phFile: "APK file name or URL",
         addBtn: "Add & Save",
         siteTitle: "Apps (APK)",
         siteSub: "Choose an app to download.",
@@ -400,16 +422,17 @@
         tDark: "Тёмная",
         tLight: "Светлая",
         tCyber: "Кибер",
-        loginTitle: "Добро пожаловать",
-        loginSub: "Введите email для входа. Если ввести email админа, откроется панель управления.",
-        loginBtn: "Войти",
+        loginTitle: "Вход по email",
+        loginSub: "Введите email — на почту придёт ссылка для подтверждения входа.",
+        loginBtn: "Отправить ссылку",
         loginErr: "Пожалуйста, введите корректный email.",
+        linkSent: (mail) => `Ссылка для входа отправлена на ${mail}. Проверьте почту и папку Спам.`,
         logout: "Выйти",
         adminTitle: "+ Добавить новый APK",
-        phName: "Название (например: RC Controller)",
+        phName: "Название приложения",
         phDesc: "Краткое описание",
         phVer: "Версия (например: v1.0)",
-        phFile: "Имя APK-файла или ссылка (controller.apk)",
+        phFile: "Имя APK-файла или ссылка",
         addBtn: "Добавить и сохранить",
         siteTitle: "Приложения (APK)",
         siteSub: "Выберите приложение для скачивания.",
@@ -427,12 +450,12 @@
       const saved = localStorage.getItem("saved_apks");
       if (!saved) {
         localStorage.setItem("saved_apks", JSON.stringify(INITIAL_APPS));
-        return INITIAL_APPS;
+        return [...INITIAL_APPS];
       }
       try {
         return JSON.parse(saved);
       } catch {
-        return INITIAL_APPS;
+        return [...INITIAL_APPS];
       }
     }
 
@@ -441,8 +464,7 @@
     }
 
     function isAdminUser() {
-      const user = (localStorage.getItem("active_user_email") || "").trim().toLowerCase();
-      return user !== "" && user === ADMIN_EMAIL.trim().toLowerCase();
+      return verifiedEmail !== "" && verifiedEmail.toLowerCase() === ADMIN_EMAIL.trim().toLowerCase();
     }
 
     function applyTheme(theme) {
@@ -453,6 +475,14 @@
         b.classList.toggle("active", b.dataset.theme === theme);
       });
       localStorage.setItem("site_theme", theme);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     function renderApps() {
@@ -467,18 +497,18 @@
         return;
       }
 
-      apps.forEach(app => {
+      apps.forEach(appItem => {
         const item = document.createElement("div");
         item.className = "apk-item";
         item.innerHTML = `
           <div class="apk-info">
-            <h3>${escapeHtml(app.name)}</h3>
-            <p>${escapeHtml(app.desc)}</p>
-            <small>${escapeHtml(app.ver)} • ${escapeHtml(app.file)}</small>
+            <h3>${escapeHtml(appItem.name)}</h3>
+            <p>${escapeHtml(appItem.desc)}</p>
+            <small>${escapeHtml(appItem.ver)} • ${escapeHtml(appItem.file)}</small>
           </div>
           <div class="apk-actions">
-            <a class="btn" href="${escapeHtml(app.file)}" download>${t.dlBtn}</a>
-            ${admin ? `<button type="button" class="btn-danger" data-del="${app.id}">${t.delBtn}</button>` : ""}
+            <a class="btn" href="${escapeHtml(appItem.file)}" download>${t.dlBtn}</a>
+            ${admin ? `<button type="button" class="btn-danger" data-del="${appItem.id}">${t.delBtn}</button>` : ""}
           </div>
         `;
         listEl.appendChild(item);
@@ -488,20 +518,11 @@
         listEl.querySelectorAll("[data-del]").forEach(btn => {
           btn.addEventListener("click", () => {
             const id = Number(btn.dataset.del);
-            const updated = getApps().filter(a => a.id !== id);
-            saveApps(updated);
+            saveApps(getApps().filter(a => a.id !== id));
             renderApps();
           });
         });
       }
-    }
-
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
     }
 
     function updateUI() {
@@ -534,19 +555,18 @@
         b.classList.toggle("active", b.dataset.lang === lang);
       });
 
-      const activeEmail = localStorage.getItem("active_user_email");
       const loginScreen = document.getElementById("login-screen");
       const mainScreen = document.getElementById("main-screen");
       const adminPanel = document.getElementById("admin-panel");
       const adminBadge = document.getElementById("admin-badge");
 
-      if (!activeEmail) {
+      if (!verifiedEmail) {
         loginScreen.classList.remove("hidden");
         mainScreen.classList.add("hidden");
       } else {
         loginScreen.classList.add("hidden");
         mainScreen.classList.remove("hidden");
-        document.getElementById("current-email").textContent = activeEmail;
+        document.getElementById("current-email").textContent = verifiedEmail;
 
         if (isAdminUser()) {
           adminPanel.classList.remove("hidden");
@@ -559,30 +579,66 @@
       }
     }
 
-    function handleLogin() {
-      const t = i18n[getLang()] || i18n.uz;
-      const val = document.getElementById("login-email").value.trim().toLowerCase();
-      const errEl = document.getElementById("login-error");
+    async function completeEmailLinkSignIn() {
+      if (!isSignInWithEmailLink(auth, window.location.href)) return;
 
-      if (!val || !val.includes("@") || !val.includes(".")) {
+      let emailForSignIn = window.localStorage.getItem("emailForSignIn") || "";
+      if (!emailForSignIn) {
+        emailForSignIn = window.prompt("Tasdiqlash uchun emailingizni qayta kiriting:") || "";
+      }
+      emailForSignIn = emailForSignIn.trim().toLowerCase();
+      if (!emailForSignIn) return;
+
+      try {
+        await signInWithEmailLink(auth, emailForSignIn, window.location.href);
+        window.localStorage.removeItem("emailForSignIn");
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } catch (err) {
+        const errEl = document.getElementById("login-error");
+        errEl.textContent = err.message || "Havola eskirgan yoki noto‘g‘ri.";
+        errEl.classList.remove("hidden");
+      }
+    }
+
+    async function handleSendLink() {
+      const t = i18n[getLang()] || i18n.uz;
+      const email = document.getElementById("login-email").value.trim().toLowerCase();
+      const errEl = document.getElementById("login-error");
+      const infoEl = document.getElementById("login-info");
+
+      errEl.classList.add("hidden");
+      infoEl.classList.add("hidden");
+
+      if (!email || !email.includes("@") || !email.includes(".")) {
         errEl.textContent = t.loginErr;
         errEl.classList.remove("hidden");
         return;
       }
 
-      errEl.classList.add("hidden");
-      localStorage.setItem("active_user_email", val);
-      updateUI();
+      const actionCodeSettings = {
+        url: window.location.href.split("?")[0],
+        handleCodeInApp: true
+      };
+
+      try {
+        await sendSignInLinkToEmail(auth, email, actionCodeSettings);
+        window.localStorage.setItem("emailForSignIn", email);
+        infoEl.textContent = t.linkSent(email);
+        infoEl.classList.remove("hidden");
+      } catch (err) {
+        errEl.textContent = err.message || "Xat yuborishda xatolik yuz berdi.";
+        errEl.classList.remove("hidden");
+      }
     }
 
-    document.getElementById("login-btn").addEventListener("click", handleLogin);
+    document.getElementById("login-btn").addEventListener("click", handleSendLink);
     document.getElementById("login-email").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") handleLogin();
+      if (e.key === "Enter") handleSendLink();
     });
 
-    document.getElementById("logout-btn").addEventListener("click", () => {
-      localStorage.removeItem("active_user_email");
-      document.getElementById("login-email").value = "";
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      await signOut(auth);
+      verifiedEmail = "";
       updateUI();
     });
 
@@ -592,17 +648,10 @@
       const desc = document.getElementById("new-desc").value.trim();
       const ver = document.getElementById("new-ver").value.trim() || "v1.0";
       const file = document.getElementById("new-file").value.trim();
-
       if (!name || !file) return;
 
       const apps = getApps();
-      apps.unshift({
-        id: Date.now(),
-        name,
-        desc: desc || "Android APK",
-        ver,
-        file
-      });
+      apps.unshift({ id: Date.now(), name, desc: desc || "Android APK", ver, file });
       saveApps(apps);
 
       document.getElementById("new-name").value = "";
@@ -623,8 +672,14 @@
       });
     });
 
+    onAuthStateChanged(auth, (user) => {
+      verifiedEmail = user && user.email ? user.email.trim().toLowerCase() : "";
+      updateUI();
+    });
+
     applyTheme(localStorage.getItem("site_theme") || "dark");
     updateUI();
+    completeEmailLinkSignIn();
   </script>
 </body>
 </html>
