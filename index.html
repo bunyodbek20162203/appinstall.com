@@ -485,23 +485,27 @@
       </div>
 
       <div class="admin-box hidden" id="admin-panel">
-        <h2 id="admin-title">+ Yangi APK qo‘shish</h2>
+        <h2 id="admin-title">+ Yangi APK qo‘shish (Barcha telefonlar uchun)</h2>
         <div class="grid-inputs">
-          <input type="text" id="dev-photo-input" placeholder="Dasturchi rasm fayli yoki havolasi (masalan: dev.jpg)" />
-          <input type="file" id="dev-photo-file" accept="image/*" class="btn-ghost" />
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="dev-photo-input" placeholder="Dasturchi rasm fayli yoki havolasi (masalan: dev.jpg)" />
+            <button type="button" class="btn" id="save-dev-photo-btn">Saqlash</button>
+          </div>
 
           <div class="drop-zone" id="drop-zone">
             <input type="file" id="apk-file-input" accept=".apk,application/vnd.android.package-archive,*/*" class="hidden" />
             <p id="drop-title">APK faylni shu yerga tortib tashlang yoki bosing</p>
-            <small id="drop-sub">Kompyuterdan fayl tanlash mumkin</small>
+            <small id="drop-sub">Eslatma: haqiqiy .apk faylni GitHub repozitoriyasiga ham yuklang</small>
             <span class="selected-file-pill hidden" id="selected-file-pill"></span>
           </div>
 
           <input type="text" id="new-name" placeholder="Ilova nomi" />
           <input type="text" id="new-desc" placeholder="Qisqacha izoh" />
           <input type="text" id="new-ver" placeholder="Versiya (masalan: v1.0)" />
-          <input type="text" id="new-file" placeholder="APK fayl nomi yoki havola" />
-          <button type="button" class="btn" id="add-apk-btn">Qo‘shish va Saqlash</button>
+          <input type="text" id="new-file" placeholder="APK fayl nomi (masalan: controller.apk) yoki havola" />
+          <button type="button" class="btn" id="add-apk-btn">Qo‘shish va Bulutga Saqlash</button>
+          <div class="info-text hidden" id="admin-info"></div>
+          <div class="error-text hidden" id="admin-error"></div>
         </div>
       </div>
 
@@ -530,9 +534,20 @@
       onAuthStateChanged,
       signOut
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      deleteDoc,
+      doc,
+      setDoc,
+      onSnapshot,
+      query,
+      orderBy,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const ADMIN_EMAIL = "bunyodbek20162203@gmail.com";
-    const INITIAL_APPS = [];
     const DEFAULT_DEV_AVATAR =
       "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><rect width='80' height='80' rx='40' fill='%231e293b'/><circle cx='40' cy='31' r='14' fill='%2322c55e'/><path d='M16 68c2-13 12-21 24-21s22 8 24 21' fill='%2322c55e'/></svg>";
 
@@ -548,10 +563,11 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
+    const db = getFirestore(app);
 
     let verifiedEmail = "";
-    let authMode = "login"; // "login" | "register"
-    let pickedApkBlobUrl = "";
+    let authMode = "login";
+    let appsCache = [];
     let confirmationResult = null;
     let recaptchaVerifier = null;
 
@@ -577,15 +593,16 @@
         regSuccess: "Hisob muvaffaqiyatli yaratildi!",
         linkSent: (mail) => `Tasdiqlash havolasi ${mail} manziliga yuborildi. Pochtani (va Spam papkani) tekshiring.`,
         logout: "Chiqish",
-        adminTitle: "+ Yangi APK qo‘shish",
+        adminTitle: "+ Yangi APK qo‘shish (Barcha telefonlar uchun)",
         phDevPhoto: "Dasturchi rasm fayli yoki havolasi (masalan: dev.jpg)",
+        saveBtn: "Saqlash",
         dropTitle: "APK faylni shu yerga tortib tashlang yoki bosing",
-        dropSub: "Kompyuterdan fayl tanlash mumkin",
+        dropSub: "Eslatma: haqiqiy .apk faylni GitHub repozitoriyasiga ham yuklang",
         phName: "Ilova nomi",
         phDesc: "Qisqacha izoh",
         phVer: "Versiya (masalan: v1.0)",
-        phFile: "APK fayl nomi yoki havola",
-        addBtn: "Qo‘shish va Saqlash",
+        phFile: "APK fayl nomi (masalan: controller.apk) yoki havola",
+        addBtn: "Qo‘shish va Bulutga Saqlash",
         siteTitle: "Ilovalar (APK)",
         siteSub: "Kerakli ilovani tanlab yuklab oling.",
         dlBtn: "⬇ Yuklab olish",
@@ -613,15 +630,16 @@
         regSuccess: "Account created successfully!",
         linkSent: (mail) => `Sign-in link sent to ${mail}. Check your inbox (and Spam folder).`,
         logout: "Log out",
-        adminTitle: "+ Add New APK",
+        adminTitle: "+ Add New APK (Synced to all phones)",
         phDevPhoto: "Developer image file or URL (e.g. dev.jpg)",
+        saveBtn: "Save",
         dropTitle: "Drag & drop APK file here or click to choose",
-        dropSub: "Select a file from your computer",
+        dropSub: "Note: also upload the actual .apk file to your GitHub repo",
         phName: "App name",
         phDesc: "Short description",
         phVer: "Version (e.g. v1.0)",
-        phFile: "APK file name or URL",
-        addBtn: "Add & Save",
+        phFile: "APK file name (e.g. controller.apk) or URL",
+        addBtn: "Add & Save to Cloud",
         siteTitle: "Apps (APK)",
         siteSub: "Choose an app to download.",
         dlBtn: "⬇ Download",
@@ -649,15 +667,16 @@
         regSuccess: "Аккаунт успешно создан!",
         linkSent: (mail) => `Ссылка для входа отправлена на ${mail}. Проверьте почту и папку Спам.`,
         logout: "Выйти",
-        adminTitle: "+ Добавить новый APK",
+        adminTitle: "+ Добавить новый APK (Для всех телефонов)",
         phDevPhoto: "Файл или ссылка фото разработчика (например: dev.jpg)",
+        saveBtn: "Сохранить",
         dropTitle: "Перетащите APK-файл сюда или нажмите для выбора",
-        dropSub: "Можно выбрать файл с компьютера",
+        dropSub: "Примечание: загрузите сам .apk файл в репозиторий GitHub",
         phName: "Название приложения",
         phDesc: "Краткое описание",
         phVer: "Версия (например: v1.0)",
-        phFile: "Имя APK-файла или ссылка",
-        addBtn: "Добавить и сохранить",
+        phFile: "Имя APK-файла (например: controller.apk) или ссылка",
+        addBtn: "Добавить и сохранить в облако",
         siteTitle: "Приложения (APK)",
         siteSub: "Выберите приложение для скачивания.",
         dlBtn: "⬇ Скачать",
@@ -676,23 +695,6 @@
       img.onerror = () => {
         img.src = DEFAULT_DEV_AVATAR;
       };
-    }
-
-    function getApps() {
-      const saved = localStorage.getItem("saved_apks");
-      if (!saved) {
-        localStorage.setItem("saved_apks", JSON.stringify(INITIAL_APPS));
-        return [...INITIAL_APPS];
-      }
-      try {
-        return JSON.parse(saved);
-      } catch {
-        return [...INITIAL_APPS];
-      }
-    }
-
-    function saveApps(list) {
-      localStorage.setItem("saved_apks", JSON.stringify(list));
     }
 
     function isAdminUser() {
@@ -719,11 +721,6 @@
 
     function setPickedFile(file) {
       if (!file) return;
-      if (pickedApkBlobUrl) {
-        URL.revokeObjectURL(pickedApkBlobUrl);
-      }
-      pickedApkBlobUrl = URL.createObjectURL(file);
-
       const pill = document.getElementById("selected-file-pill");
       const fileInput = document.getElementById("new-file");
       const nameInput = document.getElementById("new-name");
@@ -741,15 +738,10 @@
     function setAuthMode(mode) {
       authMode = mode;
       const t = i18n[getLang()] || i18n.uz;
-      const tabLogin = document.getElementById("tab-login");
-      const tabRegister = document.getElementById("tab-register");
-      const confirmInput = document.getElementById("register-password-confirm");
-      const submitBtn = document.getElementById("pass-auth-btn");
-
-      tabLogin.classList.toggle("active", mode === "login");
-      tabRegister.classList.toggle("active", mode === "register");
-      confirmInput.classList.toggle("hidden", mode !== "register");
-      submitBtn.textContent = mode === "login" ? t.tabLogin : t.tabRegister;
+      document.getElementById("tab-login").classList.toggle("active", mode === "login");
+      document.getElementById("tab-register").classList.toggle("active", mode === "register");
+      document.getElementById("register-password-confirm").classList.toggle("hidden", mode !== "register");
+      document.getElementById("pass-auth-btn").textContent = mode === "login" ? t.tabLogin : t.tabRegister;
       document.getElementById("login-error").classList.add("hidden");
       document.getElementById("login-info").classList.add("hidden");
     }
@@ -757,17 +749,15 @@
     function renderApps() {
       const t = i18n[getLang()] || i18n.uz;
       const listEl = document.getElementById("apk-list");
-      const apps = getApps();
       const admin = isAdminUser();
 
       listEl.innerHTML = "";
-      if (apps.length === 0) {
+      if (appsCache.length === 0) {
         listEl.innerHTML = `<p class="subtitle">${t.emptyList}</p>`;
         return;
       }
 
-      apps.forEach(appItem => {
-        const hrefTarget = appItem.blobUrl || appItem.file;
+      appsCache.forEach(appItem => {
         const item = document.createElement("div");
         item.className = "apk-item";
         item.innerHTML = `
@@ -777,8 +767,8 @@
             <small>${escapeHtml(appItem.ver)} • ${escapeHtml(appItem.file)}</small>
           </div>
           <div class="apk-actions">
-            <a class="btn" href="${escapeHtml(hrefTarget)}" download="${escapeHtml(appItem.file)}">${t.dlBtn}</a>
-            ${admin ? `<button type="button" class="btn-danger" data-del="${appItem.id}">${t.delBtn}</button>` : ""}
+            <a class="btn" href="${escapeHtml(appItem.file)}" download>${t.dlBtn}</a>
+            ${admin ? `<button type="button" class="btn-danger" data-del="${escapeHtml(appItem.docId)}">${t.delBtn}</button>` : ""}
           </div>
         `;
         listEl.appendChild(item);
@@ -786,10 +776,14 @@
 
       if (admin) {
         listEl.querySelectorAll("[data-del]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const id = Number(btn.dataset.del);
-            saveApps(getApps().filter(a => a.id !== id));
-            renderApps();
+          btn.addEventListener("click", async () => {
+            try {
+              await deleteDoc(doc(db, "apks", btn.dataset.del));
+            } catch (err) {
+              const errEl = document.getElementById("admin-error");
+              errEl.textContent = err.message || "O‘chirishda xatolik.";
+              errEl.classList.remove("hidden");
+            }
           });
         });
       }
@@ -820,6 +814,7 @@
 
       document.getElementById("admin-title").textContent = t.adminTitle;
       document.getElementById("dev-photo-input").placeholder = t.phDevPhoto;
+      document.getElementById("save-dev-photo-btn").textContent = t.saveBtn;
       document.getElementById("drop-title").textContent = t.dropTitle;
       document.getElementById("drop-sub").textContent = t.dropSub;
       document.getElementById("new-name").placeholder = t.phName;
@@ -857,6 +852,33 @@
         }
         renderApps();
       }
+    }
+
+    function startCloudSync() {
+      const q = query(collection(db, "apks"), orderBy("createdAt", "desc"));
+      onSnapshot(
+        q,
+        (snap) => {
+          appsCache = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+          renderApps();
+        },
+        (err) => {
+          const errEl = document.getElementById("admin-error");
+          if (errEl) {
+            errEl.textContent = "Firestore xatosi (Firestore Database yoqilganini tekshiring): " + err.message;
+            errEl.classList.remove("hidden");
+          }
+        }
+      );
+
+      onSnapshot(doc(db, "settings", "profile"), (snap) => {
+        if (snap.exists() && snap.data().avatarUrl) {
+          const url = snap.data().avatarUrl;
+          applyDevAvatar(url);
+          const inp = document.getElementById("dev-photo-input");
+          if (inp && !inp.value) inp.value = url;
+        }
+      });
     }
 
     async function handlePasswordAuth() {
@@ -1000,31 +1022,20 @@
       }
     }
 
-    document.getElementById("tab-login").addEventListener("click", () => setAuthMode("login"));
-    document.getElementById("tab-register").addEventListener("click", () => setAuthMode("register"));
-    document.getElementById("pass-auth-btn").addEventListener("click", handlePasswordAuth);
-    document.getElementById("email-link-btn").addEventListener("click", handleSendLink);
-    document.getElementById("login-password").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") handlePasswordAuth();
-    });
-
-    document.getElementById("dev-photo-input").addEventListener("input", (e) => {
-      const val = e.target.value.trim();
-      localStorage.setItem("dev_avatar", val);
-      applyDevAvatar(val);
-    });
-
-    document.getElementById("dev-photo-file").addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const dataUrl = String(reader.result || "");
-        localStorage.setItem("dev_avatar", dataUrl);
-        document.getElementById("dev-photo-input").value = file.name;
-        applyDevAvatar(dataUrl);
-      };
-      reader.readAsDataURL(file);
+    document.getElementById("save-dev-photo-btn").addEventListener("click", async () => {
+      if (!isAdminUser()) return;
+      const val = document.getElementById("dev-photo-input").value.trim();
+      try {
+        await setDoc(doc(db, "settings", "profile"), { avatarUrl: val }, { merge: true });
+        applyDevAvatar(val);
+        const infoEl = document.getElementById("admin-info");
+        infoEl.textContent = "Dasturchi rasmi barcha qurilmalar uchun saqlandi!";
+        infoEl.classList.remove("hidden");
+      } catch (err) {
+        const errEl = document.getElementById("admin-error");
+        errEl.textContent = err.message;
+        errEl.classList.remove("hidden");
+      }
     });
 
     const dropZone = document.getElementById("drop-zone");
@@ -1058,6 +1069,51 @@
       if (files && files[0]) {
         setPickedFile(files[0]);
       }
+    });
+
+    document.getElementById("add-apk-btn").addEventListener("click", async () => {
+      if (!isAdminUser()) return;
+      const name = document.getElementById("new-name").value.trim();
+      const desc = document.getElementById("new-desc").value.trim();
+      const ver = document.getElementById("new-ver").value.trim() || "v1.0";
+      const file = document.getElementById("new-file").value.trim();
+      const errEl = document.getElementById("admin-error");
+      const infoEl = document.getElementById("admin-info");
+      errEl.classList.add("hidden");
+      infoEl.classList.add("hidden");
+
+      if (!name || !file) return;
+
+      try {
+        await addDoc(collection(db, "apks"), {
+          name,
+          desc: desc || "Android APK",
+          ver,
+          file,
+          createdAt: serverTimestamp()
+        });
+
+        document.getElementById("new-name").value = "";
+        document.getElementById("new-desc").value = "";
+        document.getElementById("new-ver").value = "";
+        document.getElementById("new-file").value = "";
+        fileInputEl.value = "";
+        document.getElementById("selected-file-pill").classList.add("hidden");
+
+        infoEl.textContent = "Ilova bulutga saqlandi — endi barcha telefonlarda ko‘rinadi!";
+        infoEl.classList.remove("hidden");
+      } catch (err) {
+        errEl.textContent = "Saqlashda xatolik: " + err.message;
+        errEl.classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("tab-login").addEventListener("click", () => setAuthMode("login"));
+    document.getElementById("tab-register").addEventListener("click", () => setAuthMode("register"));
+    document.getElementById("pass-auth-btn").addEventListener("click", handlePasswordAuth);
+    document.getElementById("email-link-btn").addEventListener("click", handleSendLink);
+    document.getElementById("login-password").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handlePasswordAuth();
     });
 
     document.getElementById("send-sms-btn").addEventListener("click", async () => {
@@ -1105,35 +1161,6 @@
       updateUI();
     });
 
-    document.getElementById("add-apk-btn").addEventListener("click", () => {
-      if (!isAdminUser()) return;
-      const name = document.getElementById("new-name").value.trim();
-      const desc = document.getElementById("new-desc").value.trim();
-      const ver = document.getElementById("new-ver").value.trim() || "v1.0";
-      const file = document.getElementById("new-file").value.trim();
-      if (!name || !file) return;
-
-      const apps = getApps();
-      apps.unshift({
-        id: Date.now(),
-        name,
-        desc: desc || "Android APK",
-        ver,
-        file,
-        blobUrl: pickedApkBlobUrl || ""
-      });
-      pickedApkBlobUrl = "";
-      saveApps(apps);
-
-      document.getElementById("new-name").value = "";
-      document.getElementById("new-desc").value = "";
-      document.getElementById("new-ver").value = "";
-      document.getElementById("new-file").value = "";
-      fileInputEl.value = "";
-      document.getElementById("selected-file-pill").classList.add("hidden");
-      renderApps();
-    });
-
     document.querySelectorAll("[data-theme]").forEach(btn => {
       btn.addEventListener("click", () => applyTheme(btn.dataset.theme));
     });
@@ -1154,13 +1181,9 @@
       updateUI();
     });
 
-    const savedAvatar = localStorage.getItem("dev_avatar") || "";
-    if (savedAvatar && !savedAvatar.startsWith("data:image/")) {
-      document.getElementById("dev-photo-input").value = savedAvatar;
-    }
-    applyDevAvatar(savedAvatar);
     applyTheme(localStorage.getItem("site_theme") || "dark");
     updateUI();
+    startCloudSync();
     completeEmailLinkSignIn();
   </script>
 </body>
