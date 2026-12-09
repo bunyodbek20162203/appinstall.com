@@ -130,36 +130,52 @@
       flex-shrink: 0;
     }
 
-    .dev-meta {
-      min-width: 0;
+    .dev-meta { min-width: 0; }
+    .dev-name { font-size: 14px; font-weight: 700; margin: 0 0 2px; }
+    .dev-role { font-size: 12px; color: var(--muted); margin: 0; }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+      background: var(--pill-bg);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
     }
 
-    .dev-name {
-      font-size: 14px;
-      font-weight: 700;
-      margin: 0 0 2px;
-    }
-
-    .dev-role {
-      font-size: 12px;
+    .auth-tab {
+      border: none;
+      background: transparent;
       color: var(--muted);
-      margin: 0;
+      font-weight: 700;
+      font-size: 13.5px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .auth-tab.active {
+      background: var(--accent);
+      color: var(--accent-text);
     }
 
     .hidden { display: none !important; }
 
-    h1 {
-      margin: 0 0 8px;
-      font-size: 24px;
-      text-align: center;
-    }
+    h1 { margin: 0 0 8px; font-size: 24px; text-align: center; }
 
     .subtitle {
-      margin: 0 0 20px;
+      margin: 0 0 18px;
       color: var(--muted);
       text-align: center;
       font-size: 14.5px;
       line-height: 1.5;
+    }
+
+    .form-stack {
+      display: grid;
+      gap: 10px;
     }
 
     input {
@@ -173,9 +189,7 @@
       outline: none;
     }
 
-    input:focus {
-      border-color: var(--accent);
-    }
+    input:focus { border-color: var(--accent); }
 
     .btn {
       display: inline-block;
@@ -197,10 +211,19 @@
       transform: translateY(-1px);
     }
 
-    .btn-full {
+    .btn-secondary {
       width: 100%;
-      margin-top: 12px;
+      border: 1px solid var(--border);
+      background: var(--pill-bg);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 13px;
+      padding: 10px 14px;
+      border-radius: 11px;
+      cursor: pointer;
     }
+
+    .btn-secondary:hover { border-color: var(--accent); }
 
     .divider {
       display: flex;
@@ -324,15 +347,8 @@
       margin-bottom: 20px;
     }
 
-    .admin-box h2 {
-      margin: 0 0 12px;
-      font-size: 16px;
-    }
-
-    .grid-inputs {
-      display: grid;
-      gap: 10px;
-    }
+    .admin-box h2 { margin: 0 0 12px; font-size: 16px; }
+    .grid-inputs { display: grid; gap: 10px; }
 
     .drop-zone {
       border: 2px dashed var(--border);
@@ -351,17 +367,8 @@
       transform: translateY(-1px);
     }
 
-    .drop-zone p {
-      margin: 0 0 6px;
-      font-size: 13.5px;
-      font-weight: 600;
-    }
-
-    .drop-zone small {
-      display: block;
-      font-size: 12px;
-      color: var(--muted);
-    }
+    .drop-zone p { margin: 0 0 6px; font-size: 13.5px; font-weight: 600; }
+    .drop-zone small { display: block; font-size: 12px; color: var(--muted); }
 
     .selected-file-pill {
       margin-top: 8px;
@@ -375,10 +382,7 @@
       font-weight: 600;
     }
 
-    .apk-list {
-      display: grid;
-      gap: 12px;
-    }
+    .apk-list { display: grid; gap: 12px; }
 
     .apk-item {
       background: var(--pill-bg);
@@ -392,27 +396,11 @@
       flex-wrap: wrap;
     }
 
-    .apk-info h3 {
-      margin: 0 0 4px;
-      font-size: 16px;
-    }
+    .apk-info h3 { margin: 0 0 4px; font-size: 16px; }
+    .apk-info p { margin: 0 0 4px; font-size: 13px; color: var(--muted); }
+    .apk-info small { font-size: 11.5px; color: var(--muted); }
 
-    .apk-info p {
-      margin: 0 0 4px;
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    .apk-info small {
-      font-size: 11.5px;
-      color: var(--muted);
-    }
-
-    .apk-actions {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
+    .apk-actions { display: flex; gap: 8px; align-items: center; }
   </style>
 </head>
 <body>
@@ -447,12 +435,23 @@
     </div>
 
     <section id="login-screen">
-      <h1 id="login-title">Email orqali kirish</h1>
-      <p class="subtitle" id="login-sub">
-        Emailingizni kiriting — pochtangizga tasdiqlash havolasi yuboriladi.
+      <h1 id="auth-main-title">Hisobga kirish</h1>
+      <p class="subtitle" id="auth-main-sub">
+        Email va parol orqali kiring yoki yangi hisob yarating.
       </p>
-      <input type="email" id="login-email" placeholder="email@example.com" />
-      <button type="button" class="btn btn-full" id="login-btn">Havola yuborish</button>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="tab-login">Kirish</button>
+        <button type="button" class="auth-tab" id="tab-register">Ro‘yxatdan o‘tish</button>
+      </div>
+
+      <div class="form-stack">
+        <input type="email" id="login-email" placeholder="email@example.com" />
+        <input type="password" id="login-password" placeholder="Parol (kamida 6 belgi)" />
+        <input type="password" id="register-password-confirm" class="hidden" placeholder="Parolni qayta kiriting" />
+        <button type="button" class="btn" id="pass-auth-btn">Kirish</button>
+        <button type="button" class="btn-secondary" id="email-link-btn">Pochtaga havola yuborish (Passwordless)</button>
+      </div>
 
       <div class="divider"><span id="or-text">boshqa usullar bilan kirish</span></div>
 
@@ -517,6 +516,8 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
       getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
       sendSignInLinkToEmail,
       isSignInWithEmailLink,
       signInWithEmailLink,
@@ -549,6 +550,8 @@
     const auth = getAuth(app);
 
     let verifiedEmail = "";
+    let authMode = "login"; // "login" | "register"
+    let pickedApkBlobUrl = "";
     let confirmationResult = null;
     let recaptchaVerifier = null;
 
@@ -560,11 +563,18 @@
         tLight: "Yorug‘",
         tCyber: "Kiber",
         devRole: "Android & Robotics Developer",
-        loginTitle: "Email orqali kirish",
-        loginSub: "Emailingizni kiriting — pochtangizga tasdiqlash havolasi yuboriladi.",
-        loginBtn: "Havola yuborish",
+        authTitle: "Hisobga kirish",
+        authSub: "Email va parol orqali kiring yoki yangi hisob yarating.",
+        tabLogin: "Kirish",
+        tabRegister: "Ro‘yxatdan o‘tish",
+        phPass: "Parol (kamida 6 belgi)",
+        phPassConfirm: "Parolni qayta kiriting",
+        emailLinkBtn: "Pochtaga havola yuborish (Passwordless)",
         orText: "boshqa usullar bilan kirish",
         loginErr: "Iltimos, to‘g‘ri email manzilini kiriting.",
+        passShortErr: "Parol kamida 6 ta belgidan iborat bo‘lishi kerak.",
+        passMismatchErr: "Parollar bir xil emas.",
+        regSuccess: "Hisob muvaffaqiyatli yaratildi!",
         linkSent: (mail) => `Tasdiqlash havolasi ${mail} manziliga yuborildi. Pochtani (va Spam papkani) tekshiring.`,
         logout: "Chiqish",
         adminTitle: "+ Yangi APK qo‘shish",
@@ -589,11 +599,18 @@
         tLight: "Light",
         tCyber: "Cyber",
         devRole: "Android & Robotics Developer",
-        loginTitle: "Sign in with Email",
-        loginSub: "Enter your email — we will send a sign-in verification link.",
-        loginBtn: "Send sign-in link",
+        authTitle: "Account Access",
+        authSub: "Sign in with email & password or create a new account.",
+        tabLogin: "Sign In",
+        tabRegister: "Register",
+        phPass: "Password (min 6 chars)",
+        phPassConfirm: "Confirm password",
+        emailLinkBtn: "Send sign-in link (Passwordless)",
         orText: "other sign-in methods",
         loginErr: "Please enter a valid email address.",
+        passShortErr: "Password must be at least 6 characters.",
+        passMismatchErr: "Passwords do not match.",
+        regSuccess: "Account created successfully!",
         linkSent: (mail) => `Sign-in link sent to ${mail}. Check your inbox (and Spam folder).`,
         logout: "Log out",
         adminTitle: "+ Add New APK",
@@ -618,11 +635,18 @@
         tLight: "Светлая",
         tCyber: "Кибер",
         devRole: "Android & Robotics Developer",
-        loginTitle: "Вход по email",
-        loginSub: "Введите email — на почту придёт ссылка для подтверждения входа.",
-        loginBtn: "Отправить ссылку",
+        authTitle: "Вход в аккаунт",
+        authSub: "Войдите по email и паролю или создайте новый аккаунт.",
+        tabLogin: "Вход",
+        tabRegister: "Регистрация",
+        phPass: "Пароль (минимум 6 символов)",
+        phPassConfirm: "Повторите пароль",
+        emailLinkBtn: "Отправить ссылку на почту",
         orText: "другие способы входа",
         loginErr: "Пожалуйста, введите корректный email.",
+        passShortErr: "Пароль должен содержать минимум 6 символов.",
+        passMismatchErr: "Пароли не совпадают.",
+        regSuccess: "Аккаунт успешно создан!",
         linkSent: (mail) => `Ссылка для входа отправлена на ${mail}. Проверьте почту и папку Спам.`,
         logout: "Выйти",
         adminTitle: "+ Добавить новый APK",
@@ -695,6 +719,11 @@
 
     function setPickedFile(file) {
       if (!file) return;
+      if (pickedApkBlobUrl) {
+        URL.revokeObjectURL(pickedApkBlobUrl);
+      }
+      pickedApkBlobUrl = URL.createObjectURL(file);
+
       const pill = document.getElementById("selected-file-pill");
       const fileInput = document.getElementById("new-file");
       const nameInput = document.getElementById("new-name");
@@ -707,6 +736,22 @@
       if (!nameInput.value.trim()) {
         nameInput.value = file.name.replace(/\.apk$/i, "");
       }
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const t = i18n[getLang()] || i18n.uz;
+      const tabLogin = document.getElementById("tab-login");
+      const tabRegister = document.getElementById("tab-register");
+      const confirmInput = document.getElementById("register-password-confirm");
+      const submitBtn = document.getElementById("pass-auth-btn");
+
+      tabLogin.classList.toggle("active", mode === "login");
+      tabRegister.classList.toggle("active", mode === "register");
+      confirmInput.classList.toggle("hidden", mode !== "register");
+      submitBtn.textContent = mode === "login" ? t.tabLogin : t.tabRegister;
+      document.getElementById("login-error").classList.add("hidden");
+      document.getElementById("login-info").classList.add("hidden");
     }
 
     function renderApps() {
@@ -722,6 +767,7 @@
       }
 
       apps.forEach(appItem => {
+        const hrefTarget = appItem.blobUrl || appItem.file;
         const item = document.createElement("div");
         item.className = "apk-item";
         item.innerHTML = `
@@ -731,7 +777,7 @@
             <small>${escapeHtml(appItem.ver)} • ${escapeHtml(appItem.file)}</small>
           </div>
           <div class="apk-actions">
-            <a class="btn" href="${escapeHtml(appItem.file)}" download>${t.dlBtn}</a>
+            <a class="btn" href="${escapeHtml(hrefTarget)}" download="${escapeHtml(appItem.file)}">${t.dlBtn}</a>
             ${admin ? `<button type="button" class="btn-danger" data-del="${appItem.id}">${t.delBtn}</button>` : ""}
           </div>
         `;
@@ -761,9 +807,14 @@
       document.getElementById("t-cyber").textContent = t.tCyber;
       document.getElementById("dev-role").textContent = t.devRole;
 
-      document.getElementById("login-title").textContent = t.loginTitle;
-      document.getElementById("login-sub").textContent = t.loginSub;
-      document.getElementById("login-btn").textContent = t.loginBtn;
+      document.getElementById("auth-main-title").textContent = t.authTitle;
+      document.getElementById("auth-main-sub").textContent = t.authSub;
+      document.getElementById("tab-login").textContent = t.tabLogin;
+      document.getElementById("tab-register").textContent = t.tabRegister;
+      document.getElementById("login-password").placeholder = t.phPass;
+      document.getElementById("register-password-confirm").placeholder = t.phPassConfirm;
+      document.getElementById("pass-auth-btn").textContent = authMode === "login" ? t.tabLogin : t.tabRegister;
+      document.getElementById("email-link-btn").textContent = t.emailLinkBtn;
       document.getElementById("or-text").textContent = t.orText;
       document.getElementById("logout-btn").textContent = t.logout;
 
@@ -805,6 +856,49 @@
           adminBadge.classList.add("hidden");
         }
         renderApps();
+      }
+    }
+
+    async function handlePasswordAuth() {
+      const t = i18n[getLang()] || i18n.uz;
+      const email = document.getElementById("login-email").value.trim().toLowerCase();
+      const pass = document.getElementById("login-password").value;
+      const passConfirm = document.getElementById("register-password-confirm").value;
+      const errEl = document.getElementById("login-error");
+      const infoEl = document.getElementById("login-info");
+
+      errEl.classList.add("hidden");
+      infoEl.classList.add("hidden");
+
+      if (!email || !email.includes("@") || !email.includes(".")) {
+        errEl.textContent = t.loginErr;
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      if (!pass || pass.length < 6) {
+        errEl.textContent = t.passShortErr;
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      if (authMode === "register" && pass !== passConfirm) {
+        errEl.textContent = t.passMismatchErr;
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      try {
+        if (authMode === "register") {
+          await createUserWithEmailAndPassword(auth, email, pass);
+          infoEl.textContent = t.regSuccess;
+          infoEl.classList.remove("hidden");
+        } else {
+          await signInWithEmailAndPassword(auth, email, pass);
+        }
+      } catch (err) {
+        errEl.textContent = err.message || "Avtorizatsiyada xatolik yuz berdi.";
+        errEl.classList.remove("hidden");
       }
     }
 
@@ -906,6 +1000,14 @@
       }
     }
 
+    document.getElementById("tab-login").addEventListener("click", () => setAuthMode("login"));
+    document.getElementById("tab-register").addEventListener("click", () => setAuthMode("register"));
+    document.getElementById("pass-auth-btn").addEventListener("click", handlePasswordAuth);
+    document.getElementById("email-link-btn").addEventListener("click", handleSendLink);
+    document.getElementById("login-password").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handlePasswordAuth();
+    });
+
     document.getElementById("dev-photo-input").addEventListener("input", (e) => {
       const val = e.target.value.trim();
       localStorage.setItem("dev_avatar", val);
@@ -993,11 +1095,6 @@
       }
     });
 
-    document.getElementById("login-btn").addEventListener("click", handleSendLink);
-    document.getElementById("login-email").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") handleSendLink();
-    });
-
     document.querySelectorAll("[data-provider]").forEach(btn => {
       btn.addEventListener("click", () => handleProviderClick(btn.dataset.provider));
     });
@@ -1017,7 +1114,15 @@
       if (!name || !file) return;
 
       const apps = getApps();
-      apps.unshift({ id: Date.now(), name, desc: desc || "Android APK", ver, file });
+      apps.unshift({
+        id: Date.now(),
+        name,
+        desc: desc || "Android APK",
+        ver,
+        file,
+        blobUrl: pickedApkBlobUrl || ""
+      });
+      pickedApkBlobUrl = "";
       saveApps(apps);
 
       document.getElementById("new-name").value = "";
